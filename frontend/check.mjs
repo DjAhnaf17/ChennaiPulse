@@ -1,58 +1,140 @@
-import {chromium} from 'playwright'
-import {preview} from 'vite'
+import { chromium } from 'playwright'
+import { preview } from 'vite'
 import assert from 'node:assert/strict'
-const server = process.argv[2] ? null : await preview({preview:{host:'127.0.0.1'}})
-const browser = await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
+import { readFile, mkdir } from 'node:fs/promises'
+const server = process.argv[2] ? null : await preview({ preview: { host: '127.0.0.1', proxy: {} } })
+const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+const base = process.argv[2] || server.resolvedUrls.local[0]
+const dir = process.env.CP_SHOTS || 'dist/qa'
+await mkdir(dir, { recursive: true })
+const errors = []
 try {
-  const page=await browser.newPage()
-  page.on('pageerror',e=>console.error(e.message))
-  page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,110))})
-  page.setDefaultTimeout(11000)
-  await page.goto(process.argv[2]||server.resolvedUrls.local[0])
-  await page.getByText(/Synthetic pilot · Supabase/).waitFor({timeout:16000})
-  console.log(await page.locator('.status').innerText())
-  await page.locator('.fleet-stage canvas').waitFor()
-  await page.getByRole('slider').press('ArrowRight')
-  await page.waitForTimeout(1600)
-  if(process.env.CP_CAPTURE)await page.locator('.hero-atlas').screenshot({path:process.env.CP_CAPTURE})
-  await page.locator('.scene-toggle').click()
-  await page.locator('.ride-pin').first().waitFor()
-  assert.equal(await page.locator('.ride-pin').count(),15)
-  await page.locator('.hero-actions .btn-primary').first().click()
-  await page.locator('.stats').waitFor()
-  const total=page.locator('.stats b').first()
-  const start=Number(await total.textContent())
-  await page.getByRole('button',{name:'Cab',exact:true}).click()
-  const cab=Number(await total.textContent())
-  assert(cab>0 && cab<start)
-  await page.locator('.weather-toggle').click()
-  assert(Number(await total.textContent())>cab)
-  await page.getByText('17:15',{exact:true}).click()
-  await page.locator('.row').last().click()
-  await page.locator('.drivers select').selectOption('Guindy')
-  assert.equal(await page.locator('.suggestions button').count(),3)
-  await page.locator('.suggestions button').first().click()
-  await page.locator('.ride-pin[aria-pressed=true]').waitFor()
-  console.log(await page.locator('.weather-card').innerText())
-  await page.locator('.weather-card button').click()
-  await page.waitForTimeout(2000)
-  console.log('Map loaded, forecasts:',start,cab,'tile warning:',await page.locator('.map-notice').count())
-  assert.equal(await page.locator('.map-notice').count(),0)
-  await page.setViewportSize({width:390,height:844})
-  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-  await page.getByText('Play replay').click()
-  await page.getByText('Pause').click()
-  const downloaded=page.waitForEvent('download')
-  await page.getByText(/Export CSV/).click()
-  assert((await downloaded).suggestedFilename().endsWith('.csv'))
-  await page.locator('nav').getByRole('link',{name:'Research'}).click()
-  await page.getByText('Model performance').waitFor()
-  for(const link of ['Research','Overview']){
-    await page.locator('nav').getByRole('link',{name:link}).click()
-    await page.waitForTimeout(400)
-    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
+    page.on('pageerror', (e) => {
+      console.log(e.message)
+      errors.push(e.message)
+    })
+    page.on('console', (m) => {
+      if (m.type() === 'error') {
+        errors.push(m.text())
+        console.log(m.text().slice(0, 220))
+      }
+    })
+    page.setDefaultTimeout(9000)
+    if (server)
+      await page.route('**/api/pilot', (route) =>
+        route.fulfill({ path: 'public/pilot.json', contentType: 'application/json' }),
+      )
+    async function shot(name, selector) {
+      if (selector)
+        await page
+          .locator(selector)
+          .first()
+          .evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      await page.waitForTimeout(400)
+      assert(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        name + ' overflow',
+      )
+      await page.screenshot({ path: dir + '/' + width + '-' + name + '.png' })
+    }
+    await page.goto(base)
+    await page.locator('.web canvas').waitFor()
+    await page.waitForTimeout(900)
+    await shot('hero')
+    const perf = await page.evaluate(async () => {
+      const start = performance.now()
+      let frames = 0
+      while (performance.now() - start < 1100) {
+        await new Promise((resolve) => requestAnimationFrame(resolve))
+        frames++
+      }
+      return Math.round((frames * 1000) / (performance.now() - start))
+    })
+    console.log('Headless Chrome animation frames per second', perf)
+    await page.locator('.fleetToggle').click()
+    await page.locator('.vehicleView canvas').waitFor()
+    assert.equal(await page.locator('canvas').count(), 1)
+    await shot('vehicles')
+    await page.locator('.fleetToggle').click()
+    await page.locator('.web canvas').waitFor()
+    await page.keyboard.press('2')
+    await page.keyboard.press('r')
+    await shot('rain', '.copy article:nth-child(2)')
+    await shot('spatial', '.copy article:nth-child(3)')
+    await shot('pipeline', '.pipeline article:nth-child(4)')
+    await shot('ops', '#ops')
+    await page.evaluate(() => (location.hash = 'forecast'))
+    await page.locator('.lab').waitFor()
+    const value = () => page.locator('.total').innerText()
+    const week = JSON.parse(await readFile('public/week.json', 'utf8'))
+    const rides = (t, mode) =>
+      week
+        .slice(30 * t, 30 * t + 30)
+        .filter((_, i) => i % 2 === mode)
+        .reduce((s, r) => s + r[8], 0)
+    const a = await value()
+    assert(Math.abs(parseFloat(a) - rides(72, 0)) < 0.01)
+    await page.keyboard.press('3')
+    assert.notEqual(await value(), a)
+    assert(Math.abs(parseFloat(await value()) - rides(72, 1)) < 0.01)
+    await page.keyboard.press('ArrowRight')
+    assert.match(await page.locator('h1').innerText(), /18:15/)
+    await page.keyboard.press('Space')
+    await page.getByText('Pause', { exact: true }).waitFor()
+    await page.keyboard.press('Space')
+    await page.getByText('Compare A − B').click()
+    await shot('lab', '.labGrid')
+    await shot('plot', '.plot')
+    await page.locator('td button').first().click()
+    await page.locator('aside[aria-label]').waitFor()
+    assert(
+      (await page.locator('aside[aria-label]').innerText()).includes(week[73 * 30 + 1][8].toFixed(2)),
+    )
+    await shot('drawer')
+    await page.keyboard.press('Escape')
+    await page.locator('aside[aria-label]').waitFor({ state: 'hidden' })
+    for (const ext of ['CSV', 'Run JSON']) {
+      const wait = page.waitForEvent('download')
+      await page.getByText(ext, { exact: false }).first().click()
+      const file = await wait
+      const body = await readFile(await file.path(), 'utf8')
+      if (ext === 'CSV') assert.equal(body.split('\n').length, 16)
+      else {
+        assert.equal(JSON.parse(body).f.mode, 2)
+        assert.equal(JSON.parse(body).slot, 73)
+      }
+    }
+    const canvas = page.locator('.web canvas')
+    if (await canvas.count())
+      await canvas.evaluate((c) =>
+        c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(),
+      )
+    await page.locator('.flat').waitFor()
+    await shot('flat', '.flat')
+    await page.evaluate(() => (location.hash = 'research'))
+    await page.locator('.paper').waitFor()
+    await shot('research')
+    await page.getByText('WAPE', { exact: true }).click()
+    await shot('ablation', '.waterfall')
+    await page.locator('.heat button').nth(12).click()
+    await shot('heat', '.heat:nth-child(7)')
+    await shot('diagnostics', '.charts')
+    await page.getByText(/Add 1,000/).click()
+    await page.getByText(/Invariant/).waitFor()
+    await shot('audit', 'meter')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(base + '?flat=1#forecast')
+    await page.locator('.flat').waitFor()
+    assert.equal(await page.locator('canvas').count(), 0)
+    await page.close()
+    console.log(width, 'passed')
   }
-  console.log('Mobile width, replay, export and navigation passed')
+  assert.deepEqual(errors, [])
 } finally {
   await browser.close()
   await server?.close()

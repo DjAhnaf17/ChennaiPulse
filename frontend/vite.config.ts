@@ -1,4 +1,4 @@
-import {defineConfig} from 'vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   server: {
@@ -16,10 +16,18 @@ export default defineConfig({
     },
   },
   preview: {
+    proxy: {},
     host: '127.0.0.1',
     port: 4173,
   },
   build: {
-    chunkSizeWarningLimit: 1400,
+    chunkSizeWarningLimit: 800,
+    rolldownOptions: {
+      onwarn(warning, forward) {
+        // This Vite SPA has no server component boundary.
+        if (warning.code === 'MODULE_LEVEL_DIRECTIVE' && warning.message.includes('use client')) return
+        forward(warning)
+      },
+    },
   },
 })
