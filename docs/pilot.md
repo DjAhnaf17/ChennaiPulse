@@ -3,6 +3,8 @@
 The interactive dashboard lives under frontend. The root index.html is the earlier project introduction. The pilot uses read-only Supabase REST requests with a browser publishable key and a bundled snapshot if unavailable. No privileged credentials belong in the frontend. Only synthetic data should enter the three publicly readable tables. Apply sql/001_pilot.sql then sql/002_pilot_sample.sql to reproduce in an empty Supabase project with PostGIS available. Update frontend/public/cloud.json with that project's public URL and publishable key.
 
 ## Run
+- Vercel hosts the React landing page, #forecast dashboard and #research results from frontend. The browser first requests /api/pilot (FastAPI), then falls back to read-only Supabase and finally the bundled snapshot. The status badge identifies the source. The standalone Vite preview uses the direct Supabase path.
+- No extra API keys are needed. The project URL and publishable key in frontend/public/cloud.json are intentionally browser-visible. Keep database credentials, Supabase secret keys and cloud tokens out of the repository. Do not grant public write access.
 - From frontend run npm ci, npm run dev, or npm run build followed by node check.mjs with Chrome installed.
 - In a Python 3.11 virtual environment install backend/requirements.txt. From the repository root run python -m uvicorn backend.app.main:app and visit /docs. The API is independently usable. The React site queries Supabase directly.
 - Run python src/chennaipulse/training/pilot.py to regenerate the bundled JSON. This does not overwrite cloud data. The SQL fixture captures the initial run only.
