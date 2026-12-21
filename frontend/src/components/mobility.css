@@ -1,0 +1,24 @@
+.scene-toggle,.fleet-stage label,.fleet-stage a,.ride-pin,.drivers select,.weather-card button,.suggestions button{
+  background:#091e2bf2;color:var(--ink);border:1px solid #57e8c85c;border-radius:14px;padding:9px 14px;font:600 12px var(--font-body)}
+.scene-toggle{position:absolute;top:12px;left:12px;z-index:3;color:var(--teal)}
+.fleet-stage{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 59%,#32e8c22b,transparent 56%)}
+.fleet-stage canvas{position:absolute;top:14%;left:4%;width:92%;height:60%;filter:drop-shadow(0 14px 8px #000b)}
+.fleet-stage label,.fleet-stage a{position:absolute;pointer-events:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
+.fleet-stage label{bottom:73px;display:flex;align-items:center;gap:10px}
+.fleet-stage a{bottom:38px;font-size:10px}
+.fleet-stage input{accent-color:var(--teal);cursor:grab;width:min(34vw,180px)}
+.ride-pin{padding:2px 4px;line-height:1;color:var(--teal);font-weight:bold;border-radius:8px;font-size:10px}
+.ride-pin img{width:auto;height:19px;display:block;margin:auto}
+.ride-pin[aria-pressed=true],.ride-pin:hover{z-index:2;border-color:var(--amber);color:var(--amber);background:#362b20}
+.weather-card{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;padding:16px 20px;margin:18px 0;font-size:13px}
+.weather-card b{font-size:21px}
+.weather-card a,.weather-card button,.suggestions strong{color:var(--teal)}
+.weather-card button{margin-left:auto}
+.drivers{padding:20px;margin:18px 0}
+.drivers label,.drivers small,.weather-card small{font-size:12px;color:var(--ink-soft)}
+.drivers .card-head{flex-wrap:wrap;gap:12px}
+.suggestions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:12px;margin:14px 0}
+.suggestions button{text-align:left;padding:16px}
+.suggestions strong{font-size:16px;display:block;margin-bottom:6px}
+.suggestions button:hover,.scene-toggle:hover,.weather-card button:hover{border-color:var(--teal)}
+@media(max-width:600px){.ride-pin{padding:1px;font-size:9px}.ride-pin img{height:14px}.weather-card button{margin-left:0}.drivers select{max-width:100%}}

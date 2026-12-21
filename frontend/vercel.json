@@ -1,1 +1,7 @@
-{"functions":{"api/pilot.py":{"includeFiles":"public/cloud.json"}}}
+{
+  "functions": {
+    "api/pilot.py": {
+      "includeFiles": "public/{cloud,pilot}.json"
+    }
+  }
+}
