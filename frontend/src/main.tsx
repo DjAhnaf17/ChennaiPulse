@@ -25,9 +25,7 @@ function MapPanel({rows,selected,pick}:{rows:Row[],selected:string,pick:(s:strin
     let m:maplibre.Map
     try{
       m=new maplibre.Map({container:div.current!,center:[80.208,13.005],zoom:div.current!.clientWidth<500?9.8:10.45,pitch:42,
-        style:{version:8,sources:{base:{type:'raster',tiles:['https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'],
-        tileSize:256,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>'}},
-        layers:[{id:'base',source:'base',type:'raster'}]}})
+        style:'https://tiles.openfreemap.org/styles/dark'})
       m.addControl(new maplibre.NavigationControl())
       m.on('error',()=>setError(true))
       m.on('load',()=>{
