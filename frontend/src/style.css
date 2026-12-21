@@ -1,0 +1,33 @@
+*{box-sizing:border-box}
+body{color:#eff6fa;font:16px system-ui,sans-serif}
+main{margin:auto;padding:22px 4vw 52px;max-width:1460px}
+header,section,.filters,.bars,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{padding-bottom:20px;border-bottom:1px solid #253743;margin-bottom:28px}
+header strong{font-size:23px;letter-spacing:-1px}
+header span,section>div>small{color:#45dfbf}
+small,p{font-size:13px;color:#a5baca;line-height:1.6}
+h1{letter-spacing:-1.8px;font-size:40px;margin:4px 0}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:#1b3040;border-radius:8px;padding:10px 16px}
+button:hover{outline:1px solid #57e2c0}
+button[aria-pressed=true]{background:#46e2be;color:#09211d}
+.filters button:last-child{margin-left:10px}
+.stats,.grid{display:grid;gap:14px;margin:18px 0;grid-template-columns:repeat(4,1fr)}
+article{background:#101f2b;border:1px solid #243845;border-radius:16px;padding:18px;min-width:0}
+b{display:block;font-size:clamp(21px,2vw,32px);letter-spacing:-.8px;margin-top:6px}
+.stats article:first-child b{color:#45dfbf}
+.grid{grid-template-columns:2.3fr minmax(295px,1fr)}
+.map{height:440px;border-radius:10px}
+.surface{margin-bottom:18px}
+.maplibregl-popup-content{background:#ffb866;color:#141b20;font:bold 14px system-ui;border-radius:6px;padding:8px}
+.maplibregl-popup-tip{display:none}
+.row{width:100%;font-size:14px;background:transparent;padding:8px 6px;margin-top:2px;font-variant-numeric:tabular-nums}
+.row i{background:#3bcdb1;height:5px;border-radius:5px;margin-left:auto}
+.row[aria-pressed=true]{background:#392f28;color:#ffbd75}
+.row[aria-pressed=true] i{background:#ffbd75}
+.bars{align-items:end;margin-top:14px}
+.bars button{flex:1;padding:0;font-size:12px}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{text-align:right;font-size:14px;padding:9px;border-top:1px solid #253743}
+th:first-child,td:first-child{text-align:left}
+tbody tr:first-child{color:#45dfbf}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}article{padding:12px}section,header{flex-wrap:wrap}.map{height:360px}.bars{gap:2px}.bars button{font-size:10px}.filters button{padding:9px 12px}}
